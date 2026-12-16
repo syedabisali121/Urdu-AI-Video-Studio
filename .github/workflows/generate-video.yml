@@ -1,20 +1,19 @@
 name: Generate Urdu Story Video
 
 on:
-  push:
-    paths:
-      - ".github/workflows/generate-video.yml"
-      - "scripts/generate_story.py"
-      - "requirements.txt"
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: urdu-story-video-generation
+  cancel-in-progress: false
+
 jobs:
   generate:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -22,24 +21,25 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Install FFmpeg
+      - name: Install FFmpeg and Urdu fonts
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg
+          sudo apt-get install -y ffmpeg fonts-noto-core
+          fc-match "Noto Naskh Arabic"
       - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-      - name: Generate six scenes and Urdu narration
+      - name: Generate connected scenes and Urdu narration
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: python scripts/generate_story.py --output-dir output
       - name: Upload complete Urdu story video
         uses: actions/upload-artifact@v4
         with:
-          name: ali-urdu-story-video
+          name: ali-urdu-story-video-v2
           path: |
-            output/ali_ka_khwab_urdu_30s.mp4
+            output/ali_ka_khwab_urdu_60s.mp4
             output/urdu_narration.mp3
             output/urdu_subtitles.srt
             output/scene_*.mp4
