@@ -137,13 +137,32 @@ def main():
     previous_frame = None
     for index, prompt in enumerate(SCENES, start=1):
         print(f"Generating connected scene {index}/{len(SCENES)}...")
-        result = client.predict(
-            prompt,
-            str(previous_frame) if previous_frame else None,
-            896, 512, 5.0, 4200 + index,
-            "conv", False, False, False,
-            api_name="/run"
-        )
+        last_error = None
+        result = None
+        for attempt in range(1, 4):
+            try:
+                result = client.predict(
+                    prompt,
+                    str(previous_frame) if previous_frame else None,
+                    896, 512, 5.0, 4200 + index,
+                    "conv", False, False, False,
+                    api_name="/run"
+                )
+                last_error = None
+                break
+            except Exception as exc:
+                last_error = exc
+                print(f"Scene {index} attempt {attempt}/3 failed: {exc}", flush=True)
+                if attempt < 3:
+                    import time
+                    wait_seconds = 20 * attempt
+                    print(f"Waiting {wait_seconds}s before retry...", flush=True)
+                    time.sleep(wait_seconds)
+        if last_error is not None:
+            raise RuntimeError(
+                f"LTX-2.5 failed on scene {index} after 3 attempts. "
+                "The hosted generator may be temporarily unavailable or out of quota."
+            ) from last_error
         video = resolve_video(result)
         clip_path = outdir / f"scene_{index:02d}.mp4"
         if isinstance(video, str) and video.startswith(("http://", "https://")):
