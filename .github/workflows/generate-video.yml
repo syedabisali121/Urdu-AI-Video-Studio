@@ -1,6 +1,9 @@
 name: Generate Urdu Video Clip
 
 on:
+  push:
+    paths:
+      - ".github/workflows/generate-video.yml"
   workflow_dispatch:
     inputs:
       prompt:
@@ -34,8 +37,10 @@ jobs:
       - name: Generate video
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          VIDEO_PROMPT: ${{ inputs.prompt || 'A poor young Pakistani boy named Ali walking through a busy Lahore street at sunset, carrying an old school bag, humble clothes, hopeful expression, cinematic realistic storytelling, warm natural light, vertical portrait composition, no text, no logos.' }}
+          VIDEO_DURATION: ${{ inputs.duration || '5' }}
         run: |
-          python scripts/generate.py --prompt "${{ inputs.prompt }}" --duration "${{ inputs.duration }}" --output output/clip.mp4
+          python scripts/generate.py --prompt "$VIDEO_PROMPT" --duration "$VIDEO_DURATION" --output output/clip.mp4
       - name: Upload generated clip
         uses: actions/upload-artifact@v4
         with:
